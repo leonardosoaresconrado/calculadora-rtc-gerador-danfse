@@ -5,11 +5,13 @@ import (
 	"context"
 	"danfse-service/internal/domain/enums"
 	"danfse-service/internal/domain/models"
+	"danfse-service/internal/domain/presentation"
 	"danfse-service/internal/domain/utils/utils_string"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/url"
 	"strconv"
 	"strings"
@@ -127,10 +129,10 @@ func (g *ServicoPreparacaoDanfse) enriquecerMunicipios(notaFiscal *models.NFSe) 
 		}
 	}
 
-	if dadosIBSCBS := notaFiscal.InfNFSe.DPS.InfDPS.IBSCBS; dadosIBSCBS != nil && dadosIBSCBS.Dest != nil && dadosIBSCBS.Dest.End != nil && dadosIBSCBS.Dest.End.EndNac != nil {
-		if nome, uf, encontrado := g.resolverMunicipio(dadosIBSCBS.Dest.End.EndNac.CMun); encontrado {
-			dadosIBSCBS.Dest.End.EndNac.XMun = nome
-			dadosIBSCBS.Dest.End.EndNac.UF = uf
+	if dest := notaFiscal.InfNFSe.DPS.InfDPS.Destinatario(); dest != nil && dest.End != nil && dest.End.EndNac != nil {
+		if nome, uf, encontrado := g.resolverMunicipio(dest.End.EndNac.CMun); encontrado {
+			dest.End.EndNac.XMun = nome
+			dest.End.EndNac.UF = uf
 		}
 	}
 
@@ -179,16 +181,22 @@ func (g *ServicoPreparacaoDanfse) resolverMunicipio(codigo string) (nome, uf str
 	return nome, uf, true
 }
 
+// calcularExclusoesReducoesBC soma o que a NT 008 chama de "Ajustes da Base de
+// Cálculo". Os campos do leiaute 1.01 (vCalcDR, vCalcReeRepRes) e os do 1.02 não
+// vêm na mesma nota. O resultado pode ser negativo por causa do ajuste de
+// comércio exterior, e a NT manda mostrá-lo sem o sinal.
 func (g *ServicoPreparacaoDanfse) calcularExclusoesReducoesBC(nota *models.NFSe) {
 	valoresDps := nota.InfNFSe.DPS.InfDPS.Valores
-	total := valoresDps.VDescCondIncond.VDescIncond + nota.InfNFSe.Valores.VISSQN + nota.InfNFSe.Valores.VCalcDR
+	total := valoresDps.VDescCondIncond.VDescIncond + nota.InfNFSe.Valores.VISSQN + nota.InfNFSe.Valores.VCalcDR +
+		valoresDps.VAjusteBC.VAjusteBCIBSCBSComExt
 	if nota.InfNFSe.IBSCBS != nil {
-		total += nota.InfNFSe.IBSCBS.Valores.VCalcReeRepRes
+		valores := nota.InfNFSe.IBSCBS.Valores
+		total += valores.VCalcReeRepRes + valores.VCalcAjusteBCIBSCBS + valores.VCalcAjusteBCLocImoveis
 	}
 	if valoresDps.Trib.TribFed != nil && valoresDps.Trib.TribFed.PisCofins != nil {
 		total += valoresDps.Trib.TribFed.PisCofins.VPis + valoresDps.Trib.TribFed.PisCofins.VCofins
 	}
-	nota.VExclusoesReducoesBC = total
+	nota.VExclusoesReducoesBC = math.Abs(total)
 }
 
 func (g *ServicoPreparacaoDanfse) calcularLinhas(nota *models.NFSe) {
@@ -240,9 +248,35 @@ func truncarTextoComplPreservandoTotais(textoBase, linhaTributos string, limite 
 
 func montarTextoCompl(nota *models.NFSe) string {
 	type campo struct{ label, valor string }
-	inscImob := strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Serv.Obra.InscImobFisc)
-	if inscImob == "" && nota.InfNFSe.DPS.InfDPS.IBSCBS != nil && nota.InfNFSe.DPS.InfDPS.IBSCBS.Imovel != nil {
-		inscImob = strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.IBSCBS.Imovel.InscImobFisc)
+	// xOutInf fica em infNFSe no leiaute oficial; o caminho antigo é tolerado.
+	xOutInf := strings.TrimSpace(nota.InfNFSe.XOutInf)
+	if xOutInf == "" {
+		xOutInf = strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Serv.InfoCompl.XOutInf)
+	}
+	obra := nota.InfNFSe.DPS.InfDPS.Serv.Obra
+	camposObra := []campo{
+		{"Inf. Obra - Cód. Obra:", strings.TrimSpace(obra.CObra)},
+		{"Inf. Obra - CIB:", strings.TrimSpace(obra.CCIB)},
+		{"Inf. Obra - CEP:", presentation.FormatarCEP(strings.TrimSpace(obra.End.CEP))},
+	}
+	if obra.End.EndExt != nil {
+		camposObra = append(camposObra, campo{"Inf. Obra - CEP Ext.:", strings.TrimSpace(obra.End.EndExt.CEndPost)})
+	}
+	inscObra := strings.TrimSpace(obra.InscImobFisc)
+	camposObra = append(camposObra, campo{"Insc. Imob.:", inscObra})
+
+	var camposImovel []campo
+	if ibscbs := nota.InfNFSe.DPS.InfDPS.IBSCBS; ibscbs != nil && ibscbs.Imovel != nil {
+		if inscObra == "" {
+			camposImovel = append(camposImovel, campo{"Insc. Imob.:", strings.TrimSpace(ibscbs.Imovel.InscImobFisc)})
+		}
+		for _, unidade := range ibscbs.Imovel.GUnidImob {
+			camposImovel = append(camposImovel,
+				campo{"Inf. Imóvel - CIB:", strings.TrimSpace(unidade.CCIB)},
+				campo{"Inf. Imóvel - CEP:", presentation.FormatarCEP(strings.TrimSpace(unidade.End.CEP))},
+				campo{"Insc. Imob.:", strings.TrimSpace(unidade.InscImobFisc)},
+			)
+		}
 	}
 	var itemPedParts []string
 	for _, item := range nota.InfNFSe.DPS.InfDPS.Serv.InfoCompl.GItemPed {
@@ -254,10 +288,11 @@ func montarTextoCompl(nota *models.NFSe) string {
 		{{"Inf. Cont.:", strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Serv.InfoCompl.XInfComp)}},
 		{{"NFS-e Subst.:", strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Subst.ChSubstda)}},
 		{{"Doc. Ref.:", strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Serv.InfoCompl.DocRef)}},
-		{{"Cod. Obra:", strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Serv.Obra.CObra)}, {"Insc. Imob.:", inscImob}},
+		camposObra,
+		camposImovel,
 		{{"Cod. Evt.:", strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Serv.AtvEvento.IdAtvEvt)}},
 		{{"Doc. Tec.:", strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Serv.InfoCompl.IdDocTec)}},
-		{{"Núm. Ped.:", strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Serv.InfoCompl.XPed)}, {"Item Ped.:", strings.Join(itemPedParts, ", ")}, {"Inf. A. T. Mun.:", strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Serv.InfoCompl.XOutInf)}},
+		{{"Núm. Ped.:", strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Serv.InfoCompl.XPed)}, {"Item Ped.:", strings.Join(itemPedParts, ", ")}, {"Inf. A. T. Mun.:", xOutInf}},
 	}
 	var partes []string
 	for _, grupo := range gruposCampos {

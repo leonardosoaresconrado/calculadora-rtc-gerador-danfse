@@ -39,6 +39,7 @@ func (p *ServicoApresentacaoDanfse) Apresentar(nota models.NFSe) presentation.Do
 	documento.Tributacoes.Municipal = p.montarTributacaoMunicipal(nota)
 	documento.Tributacoes.Federal = p.montarTributacaoFederal(nota)
 	documento.Tributacoes.IBSCBS = p.montarTributacaoIBSCBS(nota)
+	documento.SimplesNacional = p.montarSimplesNacional(nota)
 
 	// ---- Totais ----
 	documento.Totais = p.montarTotais(nota)
@@ -67,15 +68,23 @@ func (p *ServicoApresentacaoDanfse) montarMarcaDagua(nota models.NFSe) presentat
 }
 
 func (p *ServicoApresentacaoDanfse) montarCabecalho(nota models.NFSe) presentation.DadosCabecalho {
+	emitente := nota.InfNFSe.Emit.EnderNac
+	municipio := emitente.XMun
+	if municipio == "" {
+		municipio = nota.InfNFSe.XLocEmi
+	}
 	return presentation.DadosCabecalho{
 		MarcaDagua:            nota.MarcaDagua,
 		ExibicaoDescServ:      nota.ExibicaoDescServ,
 		ExibicaoCompl:         nota.ExibicaoCompl,
 		ExibicaoLinhaTributos: nota.ExibicaoLinhaTributos,
-		Municipio:             nota.InfNFSe.Emit.EnderNac.XMun,
-		UF:                    nota.InfNFSe.Emit.EnderNac.UF,
-		AmbienteGerador:       presentation.MapearAmbienteGerador(nota.InfNFSe.AmbGer),
-		TipoAmbiente:          presentation.MapearTipoAmbiente(nota.InfNFSe.DPS.InfDPS.TpAmb),
+		Municipio:             municipio,
+		UF:                    emitente.UF,
+		// NT 008: o município não aparece quando o item do código nacional é 99
+		// (operações fora do ISSQN).
+		OcultarMunicipio: strings.HasPrefix(strings.TrimSpace(nota.InfNFSe.DPS.InfDPS.Serv.CServ.CTribNac), "99"),
+		AmbienteGerador:  presentation.MapearAmbienteGerador(nota.InfNFSe.AmbGer),
+		TipoAmbiente:     presentation.MapearTipoAmbiente(nota.InfNFSe.DPS.InfDPS.TpAmb),
 	}
 }
 
@@ -84,8 +93,8 @@ func (p *ServicoApresentacaoDanfse) montarAcesso(nota models.NFSe) presentation.
 	tipoEmitente := presentation.MapearTipoEmitente(dps.TpEmit)
 	situacao := presentation.MapearCStat(nota.InfNFSe.CStat)
 	finalidade := "-"
-	if dps.IBSCBS != nil && dps.IBSCBS.FinNFSe != nil {
-		finalidade = presentation.MapearFinalidadeNFSe(*dps.IBSCBS.FinNFSe)
+	if fin := dps.Finalidade(); fin != nil {
+		finalidade = presentation.MapearFinalidadeNFSe(*fin)
 	}
 	return presentation.DadosAcesso{
 		ChaveAcesso:         presentation.TracoSeVazio(strings.ReplaceAll(nota.InfNFSe.Id, "NFS", "")),
@@ -149,23 +158,26 @@ func (p *ServicoApresentacaoDanfse) montarEmitente(nota models.NFSe, e models.Em
 	dps := nota.InfNFSe.DPS.InfDPS
 	simplesNacional := "-"
 	regimeApuracaoSN := "-"
+	regimeApuracaoIBSCBSSN := "-"
 	if dps.Prest != nil {
 		simplesNacional = presentation.MapearOpcaoSimplesNacional(dps.Prest.RegTrib.OpSimpNac)
 		regimeApuracaoSN = presentation.MapearRegimeApuracaoSN(dps.Prest.RegTrib.RegApTribSN)
+		regimeApuracaoIBSCBSSN = presentation.MapearRegimeApuracaoIBSCBSSN(dps.Prest.RegTrib.RegApIBSCBSSN)
 	}
 	return presentation.SecaoParte{
-		Titulo:             "PRESTADOR / FORNECEDOR",
-		CNPJCPFNIF:         presentation.TracoSeVazio(presentation.FormatarDocumento(presentation.PrimeiroNaoVazio(e.CNPJ, e.CPF, e.NIF))),
-		InscricaoMunicipal: presentation.TracoSeVazio(e.IM),
-		Telefone:           presentation.TracoSeVazio(presentation.FormatarTelefone(e.Fone)),
-		Nome:               presentation.TracoSeVazio(e.XNome),
-		MunicipioUF:        presentation.FormatarMunicipioUF(e.EnderNac.XMun, e.EnderNac.UF),
-		CodigoIBGECEP:      presentation.FormatarCodigoIBGECEP(e.EnderNac.CMun, e.EnderNac.CEP),
-		Endereco:           presentation.TracoSeVazio(presentation.MontarEndereco(e.EnderNac.XLgr, e.EnderNac.Nro, e.EnderNac.XCpl, e.EnderNac.XBairro)),
-		Email:              presentation.TracoSeVazio(e.Email),
-		Visivel:            true,
-		SimplesNacional:    simplesNacional,
-		RegimeApuracaoSN:   regimeApuracaoSN,
+		Titulo:                 "PRESTADOR / FORNECEDOR",
+		CNPJCPFNIF:             presentation.TracoSeVazio(presentation.FormatarDocumento(presentation.PrimeiroNaoVazio(e.CNPJ, e.CPF, e.NIF))),
+		InscricaoMunicipal:     presentation.TracoSeVazio(e.IM),
+		Telefone:               presentation.TracoSeVazio(presentation.FormatarTelefone(e.Fone)),
+		Nome:                   presentation.TracoSeVazio(e.XNome),
+		MunicipioUF:            presentation.FormatarMunicipioUF(e.EnderNac.XMun, e.EnderNac.UF),
+		CodigoIBGECEP:          presentation.FormatarCodigoIBGECEP(e.EnderNac.CMun, e.EnderNac.CEP),
+		Endereco:               presentation.TracoSeVazio(presentation.MontarEndereco(e.EnderNac.XLgr, e.EnderNac.Nro, e.EnderNac.XCpl, e.EnderNac.XBairro)),
+		Email:                  presentation.TracoSeVazio(e.Email),
+		Visivel:                true,
+		SimplesNacional:        simplesNacional,
+		RegimeApuracaoSN:       regimeApuracaoSN,
+		RegimeApuracaoIBSCBSSN: regimeApuracaoIBSCBSSN,
 	}
 }
 
@@ -176,6 +188,8 @@ func (p *ServicoApresentacaoDanfse) montarTomador(t models.Tomador) presentation
 	if t.End != nil && t.End.EndNac != nil {
 		municipioUF = presentation.FormatarMunicipioUF(t.End.EndNac.XMun, t.End.EndNac.UF)
 		ibgeCep = presentation.FormatarCodigoIBGECEP(t.End.EndNac.CMun, t.End.EndNac.CEP)
+	} else if t.End != nil {
+		municipioUF, ibgeCep = localizacaoExterior(t.End.EndExt)
 	}
 	if t.End != nil {
 		endereco = presentation.TracoSeVazio(presentation.MontarEndereco(t.End.XLgr, t.End.Nro, t.End.XCpl, t.End.XBairro))
@@ -196,18 +210,19 @@ func (p *ServicoApresentacaoDanfse) montarTomador(t models.Tomador) presentation
 
 func (p *ServicoApresentacaoDanfse) montarDestinatario(nota models.NFSe) presentation.SecaoParte {
 	dps := nota.InfNFSe.DPS.InfDPS
-	possuiDestinatario := dps.IBSCBS != nil && dps.IBSCBS.Dest != nil
-	if !possuiDestinatario {
-		return presentation.SecaoParte{Visivel: false}
-	}
-	destinatario := dps.IBSCBS.Dest
+	destinatario := dps.Destinatario()
 
-	// Check if destinatario == tomador
-	if p.destinatarioEhTomador(nota) {
+	// Leiaute 1.02: indDest = 0 declara que o destinatário é o tomador, e o grupo
+	// dest não vem. Sem tomador identificado não há o que afirmar.
+	declaradoComoTomador := destinatario == nil && dps.Toma != nil && strings.TrimSpace(dps.IndDest) == "0"
+	if declaradoComoTomador || p.destinatarioEhTomador(nota) {
 		return presentation.SecaoParte{
 			Visivel:           false,
 			MensagemSupressao: "O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE DA OPERAÇÃO",
 		}
+	}
+	if destinatario == nil {
+		return presentation.SecaoParte{Visivel: false}
 	}
 
 	municipioUF := "-"
@@ -216,6 +231,8 @@ func (p *ServicoApresentacaoDanfse) montarDestinatario(nota models.NFSe) present
 	if destinatario.End != nil && destinatario.End.EndNac != nil {
 		municipioUF = presentation.FormatarMunicipioUF(destinatario.End.EndNac.XMun, destinatario.End.EndNac.UF)
 		ibgeCep = presentation.FormatarCodigoIBGECEP(destinatario.End.EndNac.CMun, destinatario.End.EndNac.CEP)
+	} else if destinatario.End != nil {
+		municipioUF, ibgeCep = localizacaoExterior(destinatario.End.EndExt)
 	}
 	if destinatario.End != nil {
 		endereco = presentation.TracoSeVazio(presentation.MontarEndereco(destinatario.End.XLgr, destinatario.End.Nro, destinatario.End.XCpl, destinatario.End.XBairro))
@@ -240,6 +257,8 @@ func (p *ServicoApresentacaoDanfse) montarIntermediario(i models.Interm) present
 	if i.End.EndNac != nil {
 		municipioUF = presentation.FormatarMunicipioUF(i.End.EndNac.XMun, i.End.EndNac.UF)
 		ibgeCep = presentation.FormatarCodigoIBGECEP(i.End.EndNac.CMun, i.End.EndNac.CEP)
+	} else {
+		municipioUF, ibgeCep = localizacaoExterior(i.End.EndExt)
 	}
 	endereco = presentation.TracoSeVazio(presentation.MontarEndereco(i.End.XLgr, i.End.Nro, i.End.XCpl, i.End.XBairro))
 	return presentation.SecaoParte{
@@ -266,6 +285,7 @@ func (p *ServicoApresentacaoDanfse) montarServico(nota models.NFSe) presentation
 		XTribNac:         presentation.TracoSeVazio(presentation.PrimeiroNaoVazio(nota.InfNFSe.XTribMun, nota.InfNFSe.XTribNac)),
 		DescServ:         nota.ExibicaoDescServ,
 		DescServOriginal: nota.TextoDescServOriginal,
+		AtividadeSN:      strings.TrimSpace(cs.CAtvSN),
 	}
 }
 
@@ -299,9 +319,10 @@ func (p *ServicoApresentacaoDanfse) montarTributacaoMunicipal(nota models.NFSe) 
 	if dps.Prest != nil {
 		regEsp = dps.Prest.RegTrib.RegEspTrib
 	}
+	totalAjustes := totalAjustesISSQN(nota)
 	exibirOpcionais := nota.InfNFSe.Valores.TpBM > 0 ||
 		nota.InfNFSe.Valores.VCalcBM > 0 ||
-		dps.Valores.VDedRed.VDR > 0 ||
+		totalAjustes > 0 ||
 		dps.Valores.VDescCondIncond.VDescIncond > 0
 
 	retorno := presentation.DadosTributacaoMunicipal{
@@ -313,7 +334,7 @@ func (p *ServicoApresentacaoDanfse) montarTributacaoMunicipal(nota models.NFSe) 
 		NProcessoSusp:        presentation.TracoSeVazio(dadosTribMun.ExigSusp.NProcesso),
 		BeneficioMunicipal:   presentation.MapearTipoBeneficioMunicipal(nota.InfNFSe.Valores.TpBM),
 		CalculoBM:            presentation.FormatarValorMonetarioOuTraco(calculoBM),
-		TotalDeducoes:        presentation.FormatarValorMonetarioOuTraco(dps.Valores.VDedRed.VDR),
+		TotalDeducoes:        presentation.FormatarValorMonetarioOuTraco(totalAjustes),
 		DescontoIncond:       presentation.FormatarValorMonetarioOuTraco(dps.Valores.VDescCondIncond.VDescIncond),
 		BCISSQN:              presentation.FormatarValorMonetarioOuTraco(nota.InfNFSe.Valores.VBC),
 		AliqAplic:            presentation.FormatarNumeroPercentualOuTraco(ptrFloat(nota.InfNFSe.Valores.PAliqAplic)),
@@ -351,7 +372,7 @@ func temDadosTributacaoMunicipal(nota models.NFSe, trib *models.TribMun, regEsp 
 		strings.TrimSpace(trib.ExigSusp.NProcesso) != "" ||
 		nota.InfNFSe.Valores.TpBM != 0 ||
 		calculoBM != 0 ||
-		nota.InfNFSe.DPS.InfDPS.Valores.VDedRed.VDR != 0 ||
+		totalAjustesISSQN(nota) != 0 ||
 		nota.InfNFSe.DPS.InfDPS.Valores.VDescCondIncond.VDescIncond != 0 ||
 		nota.InfNFSe.Valores.VBC != 0 ||
 		nota.InfNFSe.Valores.PAliqAplic != nil ||
@@ -426,8 +447,9 @@ func (p *ServicoApresentacaoDanfse) montarTributacaoIBSCBS(nota models.NFSe) pre
 	cClassTrib := "-"
 	cIndOp := "-"
 	if nota.InfNFSe.IBSCBS != nil && dps.IBSCBS != nil {
-		cst = presentation.TracoSeVazio(dps.IBSCBS.Valores.Trib.GIBSCBS.CST)
-		cClassTrib = presentation.TracoSeVazio(dps.IBSCBS.Valores.Trib.GIBSCBS.CClassTrib)
+		cstDps, cClassTribDps := dps.IBSCBS.Valores.Trib.Classificacao()
+		cst = presentation.TracoSeVazio(cstDps)
+		cClassTrib = presentation.TracoSeVazio(cClassTribDps)
 		cIndOp = presentation.TracoSeVazio(dps.IBSCBS.CIndOp)
 	}
 
@@ -473,7 +495,7 @@ func (p *ServicoApresentacaoDanfse) montarTotais(nota models.NFSe) presentation.
 		TotalRetencoes:       presentation.FormatarValorMonetarioOuTraco(nota.InfNFSe.Valores.VTotalRet),
 		ValorLiquido:         presentation.FormatarValorMonetario(nota.InfNFSe.Valores.VLiq),
 		TotalIBSCBS:          p.montarTotalIBSCBS(nota.InfNFSe.IBSCBS),
-		ValorLiquidoIBSCBS:   p.montarValorLiquidoIBSCBS(nota.InfNFSe.IBSCBS),
+		ValorLiquidoIBSCBS:   p.montarValorLiquidoIBSCBS(nota),
 	}
 }
 
@@ -490,17 +512,38 @@ func (p *ServicoApresentacaoDanfse) montarTotalIBSCBS(ibscbs *models.IBSCBS) str
 	return presentation.FormatarValorMonetarioOuTraco(sum)
 }
 
-// montarValorLiquidoIBSCBS returns VTotNF from the IBSCBS totals.
-// Returns "-" when IBSCBS is nil or when VTotNF is zero.
-func (p *ServicoApresentacaoDanfse) montarValorLiquidoIBSCBS(ibscbs *models.IBSCBS) string {
-	if ibscbs == nil {
-		return "-"
+// montarValorLiquidoIBSCBS devolve vTotNF. Sem ele e sem o grupo IBSCBS na DPS, a
+// NT 008 v1.03 manda repetir o valor líquido da NFS-e (vLiq).
+func (p *ServicoApresentacaoDanfse) montarValorLiquidoIBSCBS(nota models.NFSe) string {
+	if nota.InfNFSe.IBSCBS != nil && nota.InfNFSe.IBSCBS.TotCIBS.VTotNF != 0 {
+		return presentation.FormatarValorMonetario(nota.InfNFSe.IBSCBS.TotCIBS.VTotNF)
 	}
-	vTotNF := ibscbs.TotCIBS.VTotNF
-	if vTotNF == 0 {
-		return "-"
+	if nota.InfNFSe.DPS.InfDPS.IBSCBS == nil {
+		return presentation.FormatarValorMonetario(nota.InfNFSe.Valores.VLiq)
 	}
-	return presentation.FormatarValorMonetarioOuTraco(vTotNF)
+	return "-"
+}
+
+// montarSimplesNacional monta o bloco criado pelo modelo v2.1. O não optante não
+// tem o bloco (nota 5 da NT), e a linha de alíquotas some quando está toda vazia
+// (nota 6).
+func (p *ServicoApresentacaoDanfse) montarSimplesNacional(nota models.NFSe) presentation.DadosSimplesNacional {
+	prest := nota.InfNFSe.DPS.InfDPS.Prest
+	if prest == nil || prest.RegTrib.OpSimpNac <= 1 {
+		return presentation.DadosSimplesNacional{}
+	}
+	dados := presentation.DadosSimplesNacional{Visivel: true, ReceitaBruta: "-"}
+	if nota.InfNFSe.IBSCBS == nil {
+		return dados
+	}
+	trib := nota.InfNFSe.IBSCBS.TotCIBS.GTribSN
+	dados.ReceitaBruta = presentation.FormatarValorMonetarioOuTraco(nota.InfNFSe.IBSCBS.Valores.VReceitaBrutaSN)
+	dados.AliqIBS = presentation.FormatarPercentualOuTraco(ptrFloat(trib.PIBSSN))
+	dados.ValorIBS = presentation.FormatarValorMonetarioOuTraco(ptrFloat(trib.VIBSSN))
+	dados.AliqCBS = presentation.FormatarPercentualOuTraco(ptrFloat(trib.PCBSSN))
+	dados.ValorCBS = presentation.FormatarValorMonetarioOuTraco(ptrFloat(trib.VCBSSN))
+	dados.ExibirTributos = trib.PIBSSN != nil || trib.VIBSSN != nil || trib.PCBSSN != nil || trib.VCBSSN != nil
+	return dados
 }
 
 func (p *ServicoApresentacaoDanfse) montarInformacoesComplementares(nota models.NFSe) presentation.DadosInformacoesComplementares {
@@ -513,6 +556,29 @@ func (p *ServicoApresentacaoDanfse) montarInformacoesComplementares(nota models.
 }
 
 // ---- pure helpers ----
+
+// totalAjustesISSQN soma os ajustes do leiaute 1.02 ou, na falta deles, usa a
+// dedução/redução do 1.01.
+func totalAjustesISSQN(nota models.NFSe) float64 {
+	valoresDps := nota.InfNFSe.DPS.InfDPS.Valores
+	total := valoresDps.VAjusteBC.VAjusteBCISSQN + nota.InfNFSe.Valores.VCalcAjusteBCISSQN
+	if total != 0 {
+		return total
+	}
+	return valoresDps.VDedRed.VDR
+}
+
+// localizacaoExterior devolve cidade e código postal de um endereço fora do país.
+func localizacaoExterior(end *models.EndExt) (cidade, codigoPostal string) {
+	if end == nil {
+		return "-", "-"
+	}
+	cidade = presentation.TracoSeVazio(end.XCidade)
+	if pais := strings.TrimSpace(end.CPais); pais != "" && cidade != "-" {
+		cidade += " / " + strings.ToUpper(pais)
+	}
+	return cidade, presentation.TracoSeVazio(end.CEndPost)
+}
 
 // combinarComBarra applies TracoSeVazio to each component and joins with " / ".
 func (p *ServicoApresentacaoDanfse) combinarComBarra(valores ...string) string {
@@ -559,7 +625,7 @@ func (p *ServicoApresentacaoDanfse) destinatarioEhTomador(nota models.NFSe) bool
 	if toma == nil {
 		return false
 	}
-	destinatario := dps.IBSCBS.Dest
+	destinatario := dps.Destinatario()
 	if destinatario == nil {
 		return false
 	}

@@ -246,8 +246,8 @@ func TestApresentadorDanfse_DadosCabecalho(t *testing.T) {
 	if documento.Cabecalho.UF != "SP" {
 		t.Fatalf("header uf: esperado %q, obteve %q", "SP", documento.Cabecalho.UF)
 	}
-	if documento.Cabecalho.AmbienteGerador != "Ambiente de Produção" {
-		t.Fatalf("header ambienteGerador: esperado %q, obteve %q", "Ambiente de Produção", documento.Cabecalho.AmbienteGerador)
+	if documento.Cabecalho.AmbienteGerador != "Prefeitura" {
+		t.Fatalf("header ambienteGerador: esperado %q, obteve %q", "Prefeitura", documento.Cabecalho.AmbienteGerador)
 	}
 	if documento.Cabecalho.TipoAmbiente != "Produção" {
 		t.Fatalf("header tipoAmbiente: esperado %q, obteve %q", "Produção", documento.Cabecalho.TipoAmbiente)
@@ -835,9 +835,9 @@ func TestApresentadorDanfse_CamposMonetariosZero(t *testing.T) {
 	if documento.Totais.ValorLiquido != "R$ 0,00" {
 		t.Fatalf("totals ValorLiquido zero: esperado %q, obteve %q", "R$ 0,00", documento.Totais.ValorLiquido)
 	}
-	// IBSCBS é nil neste teste, então ValorLiquidoIBSCBS deve ser "-"
-	if documento.Totais.ValorLiquidoIBSCBS != "-" {
-		t.Fatalf("totals ValorLiquidoIBSCBS nil IBSCBS: esperado %q, obteve %q", "-", documento.Totais.ValorLiquidoIBSCBS)
+	// A DPS não traz IBSCBS: o campo repete o valor líquido (NT 008 v1.03)
+	if documento.Totais.ValorLiquidoIBSCBS != "R$ 0,00" {
+		t.Fatalf("totals ValorLiquidoIBSCBS nil IBSCBS: esperado %q, obteve %q", "R$ 0,00", documento.Totais.ValorLiquidoIBSCBS)
 	}
 }
 
@@ -940,12 +940,13 @@ func TestApresentadorDanfse_CamposMonetariosNaoZero(t *testing.T) {
 	if documento.Totais.ValorLiquido != "R$ 1.400,47" {
 		t.Fatalf("totals ValorLiquido: esperado %q, obteve %q", "R$ 1.400,47", documento.Totais.ValorLiquido)
 	}
-	// IBSCBS é não-nil mas vazio (VIBSTot=0, VCBS=0, VTotNF=0) → ambos "-"
+	// IBSCBS é não-nil mas vazio (VIBSTot=0, VCBS=0, VTotNF=0) e a DPS
+	// não traz o grupo → total "-" e líquido igual ao da NFS-e
 	if documento.Totais.TotalIBSCBS != "-" {
 		t.Fatalf("totals TotalIBSCBS IBSCBS vazio: esperado %q, obteve %q", "-", documento.Totais.TotalIBSCBS)
 	}
-	if documento.Totais.ValorLiquidoIBSCBS != "-" {
-		t.Fatalf("totals ValorLiquidoIBSCBS IBSCBS vazio: esperado %q, obteve %q", "-", documento.Totais.ValorLiquidoIBSCBS)
+	if documento.Totais.ValorLiquidoIBSCBS != "R$ 1.400,47" {
+		t.Fatalf("totals ValorLiquidoIBSCBS IBSCBS vazio: esperado %q, obteve %q", "R$ 1.400,47", documento.Totais.ValorLiquidoIBSCBS)
 	}
 }
 
@@ -1138,8 +1139,8 @@ func TestApresentadorDanfse_ValorLiquidoIBSCBS_NilIBSCBS(t *testing.T) {
 	}
 	documento := p.Apresentar(nota)
 
-	if documento.Totais.ValorLiquidoIBSCBS != "-" {
-		t.Fatalf("ValorLiquidoIBSCBS com IBSCBS nil: esperado %q, obteve %q", "-", documento.Totais.ValorLiquidoIBSCBS)
+	if documento.Totais.ValorLiquidoIBSCBS != "R$ 14.500,50" {
+		t.Fatalf("ValorLiquidoIBSCBS com IBSCBS nil: esperado %q, obteve %q", "R$ 14.500,50", documento.Totais.ValorLiquidoIBSCBS)
 	}
 	if documento.Totais.ValorOperacaoServico != "R$ 14.500,50" {
 		t.Fatalf("ValorOperacaoServico preservado: esperado %q, obteve %q", "R$ 14.500,50", documento.Totais.ValorOperacaoServico)
@@ -1647,6 +1648,7 @@ func TestApresentadorDanfse_TotalIBSCBS_VTotNFZero(t *testing.T) {
 			},
 			DPS: models.DPS{
 				InfDPS: models.InfDPS{
+					IBSCBS: &models.IBSCBSDPS{},
 					Valores: models.ValoresDPS{
 						VServPrest: models.VServPrest{VServ: 1000},
 					},
@@ -1681,8 +1683,8 @@ func TestApresentadorDanfse_AcessoTipoEmitenteSituacao(t *testing.T) {
 	if documento.Acesso.TipoEmitente != "Prestador" {
 		t.Fatalf("tipoEmitente: esperado %q, obteve %q", "Prestador", documento.Acesso.TipoEmitente)
 	}
-	if documento.Acesso.Situacao != "NFS-e Regular" {
-		t.Fatalf("situacao: esperado %q, obteve %q", "NFS-e Regular", documento.Acesso.Situacao)
+	if documento.Acesso.Situacao != "NFS-e Gerada" {
+		t.Fatalf("situacao: esperado %q, obteve %q", "NFS-e Gerada", documento.Acesso.Situacao)
 	}
 }
 

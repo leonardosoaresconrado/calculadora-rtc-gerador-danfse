@@ -99,7 +99,9 @@ func (r *Renderer) desenharCabecalho(page *document.Page, doc presentation.Docum
 	if doc.Cabecalho.TipoAmbiente == "Homologação" {
 		r.centerText(page, labelNFSemValidadeJuridica, 5.41*cmPt, 0.95, 10.19*cmPt, 9, r.bold, redRGB)
 	}
-	r.textTop(page, fmt.Sprintf("Município: %s - %s", doc.Cabecalho.Municipio, doc.Cabecalho.UF), gridX4(), 0.45, 8, r.regular)
+	if !doc.Cabecalho.OcultarMunicipio {
+		r.textTop(page, fmt.Sprintf("Município: %s - %s", doc.Cabecalho.Municipio, doc.Cabecalho.UF), gridX4(), 0.45, 8, r.regular)
+	}
 	r.textTop(page, "Ambiente Gerador: "+doc.Cabecalho.AmbienteGerador, gridX4(), 0.97, 6, r.regular)
 	r.textTop(page, "Tipo de Ambiente: "+doc.Cabecalho.TipoAmbiente, gridX4(), 1.22, 6, r.regular)
 	page.AddLine(bodyLeft(), topToPDFY(1.48), bodyRight(), topToPDFY(1.48), 0.5, blackRGB)
@@ -172,13 +174,17 @@ func (r *Renderer) desenharServico(page *document.Page, doc presentation.Documen
 	r.desenharCampo(page, colunaX(2), y, larguraColunas(2, 1)/cmPt, labelCodigoNBS, doc.Servico.CodigoNBS, false)
 	r.desenharCampo(page, colunaX(3), y, larguraColunas(3, 1)/cmPt, labelLocalPrestacao, doc.Servico.LocalPrestacaoUF, false)
 	r.textTop(page, truncateText(doc.Servico.XTribNac, r.regular, valueSizePt, bodyRight()-bodyLeft()-cm(colGutterCM)), bodyLeft()+cm(fieldTextInsetCM), y+serviceTaxDescriptionOffsetCM, valueSizePt, r.regular)
-	r.desenharMultiplasLinhas(page, bodyLeft(), y+serviceDescriptionOffsetCM, bodyRight()-bodyLeft(), float64(descLines)*lineStepCM*cmPt, labelDescricaoServico, desc, valueSizePt)
+	if doc.Servico.AtividadeSN != "" {
+		r.desenharCampo(page, colunaX(0), y+serviceDescriptionOffsetCM, larguraColunas(0, 4)/cmPt, labelAtividadeSN, doc.Servico.AtividadeSN, false)
+	}
+	r.desenharMultiplasLinhas(page, bodyLeft(), y+layout.descricaoServicoOffset, bodyRight()-bodyLeft(), float64(descLines)*lineStepCM*cmPt, labelDescricaoServico, desc, valueSizePt)
 }
 
 func (r *Renderer) desenharTributacoes(page *document.Page, doc presentation.DocumentoDanfse, layout pageLayout, shift float64) {
 	r.desenharTributacaoMunicipal(page, doc, layout, shift)
 	r.desenharTributacaoFederal(page, doc, layout, shift)
 	r.desenharTributacaoIBSCBS(page, doc, layout, shift)
+	r.desenharSimplesNacional(page, doc.SimplesNacional, layout.simplesTop+shift)
 }
 
 func (r *Renderer) desenharTributacaoMunicipal(page *document.Page, doc presentation.DocumentoDanfse, layout pageLayout, shift float64) {
@@ -237,6 +243,22 @@ func (r *Renderer) desenharTributacaoIBSCBS(page *document.Page, doc presentatio
 	r.desenharCampo(page, colunaX(1), layout.ibsTop+ibsThirdRowOffsetCM+shift, larguraColunas(1, 1)/cmPt, labelAliqCBS, ibs.AliqCBS, false)
 	r.desenharCampo(page, colunaX(2), layout.ibsTop+ibsThirdRowOffsetCM+shift, larguraColunas(2, 1)/cmPt, labelAliqEfetCBS, ibs.AliqEfetCBS, false)
 	r.desenharCampo(page, colunaX(3), layout.ibsTop+ibsThirdRowOffsetCM+shift, larguraColunas(3, 1)/cmPt, labelValorTotalCBS, ibs.ValorTotalCBS, false)
+}
+
+func (r *Renderer) desenharSimplesNacional(page *document.Page, sn presentation.DadosSimplesNacional, top float64) {
+	if !sn.Visivel {
+		return
+	}
+	r.desenharSecao(page, top, labelSimplesNacionalSecao)
+	r.desenharCampo(page, colunaX(1), top, larguraColunas(1, 1)/cmPt, labelReceitaBrutaSN, sn.ReceitaBruta, false)
+	if !sn.ExibirTributos {
+		return
+	}
+	linha := top + simplesRowStepCM
+	r.desenharCampo(page, colunaX(0), linha, larguraColunas(0, 1)/cmPt, labelAliqIBSSN, sn.AliqIBS, false)
+	r.desenharCampo(page, colunaX(1), linha, larguraColunas(1, 1)/cmPt, labelValorIBSSN, sn.ValorIBS, false)
+	r.desenharCampo(page, colunaX(2), linha, larguraColunas(2, 1)/cmPt, labelAliqCBSSN, sn.AliqCBS, false)
+	r.desenharCampo(page, colunaX(3), linha, larguraColunas(3, 1)/cmPt, labelValorCBSSN, sn.ValorCBS, false)
 }
 
 func (r *Renderer) desenharTotais(page *document.Page, doc presentation.DocumentoDanfse, layout pageLayout, shift float64) {
@@ -311,10 +333,10 @@ func (r *Renderer) desenharCanhoto(page *document.Page, doc presentation.Documen
 	addLineV(page, colX2CM, yCanhotoCM, canhotoBottomCM, 0.5, blackRGB)
 	addLineV(page, colX3CM, yCanhotoCM, canhotoBottomCM, 0.5, blackRGB)
 	addLineV(page, 20.70, yCanhotoCM, canhotoBottomCM, 0.5, blackRGB)
-	r.textTop(page, labelDataCientificacao, bodyLeft()+2, 28.17, 6, r.bold)
-	r.textTop(page, labelIdentificacaoAssinatura, gridX2()+2, 28.17, 6, r.bold)
-	r.textTop(page, labelNumeroNFSeChave, gridX3()+2, 28.17, 6, r.bold)
-	r.wrapText(page, doc.Acesso.NumeroNFSe+" / "+doc.Acesso.ChaveAcesso, gridX3()+2, 28.47, bodyRight()-gridX3(), 6.5, r.regular, 2)
+	r.textTop(page, labelDataCientificacao, bodyLeft()+2, yCanhotoCM+0.07, 6, r.bold)
+	r.textTop(page, labelIdentificacaoAssinatura, gridX2()+2, yCanhotoCM+0.07, 6, r.bold)
+	r.textTop(page, labelNumeroNFSeChave, gridX3()+2, yCanhotoCM+0.07, 6, r.bold)
+	r.wrapText(page, doc.Acesso.NumeroNFSe+" / "+doc.Acesso.ChaveAcesso, gridX3()+2, yCanhotoCM+0.37, bodyRight()-gridX3(), 6.5, r.regular, 2)
 }
 
 type varianteParte int
@@ -376,7 +398,8 @@ func (r *Renderer) desenharSecaoParte(page *document.Page, topCM float64, titulo
 	r.desenharCampo(page, colunaX(0), topCM+2*partyRowStepCM, larguraColunas(0, 2)/cmPt, labelEndereco, p.Endereco, false)
 	r.desenharCampo(page, colunaX(2), topCM+2*partyRowStepCM, larguraColunas(2, 2)/cmPt, labelEmail, p.Email, false)
 	if variante == variantePrestador {
-		r.desenharCampo(page, colunaX(0), topCM+3*partyRowStepCM, larguraColunas(0, 2)/cmPt, labelSimplesNacional, p.SimplesNacional, false)
-		r.desenharCampo(page, colunaX(2), topCM+3*partyRowStepCM, larguraColunas(2, 2)/cmPt, labelRegimeApuracaoSN, p.RegimeApuracaoSN, false)
+		r.desenharCampo(page, colunaX(0), topCM+3*partyRowStepCM, larguraColunas(0, 1)/cmPt, labelSimplesNacional, p.SimplesNacional, false)
+		r.desenharCampo(page, colunaX(1), topCM+3*partyRowStepCM, larguraColunas(1, 2)/cmPt, labelRegimeApuracaoSN, p.RegimeApuracaoSN, false)
+		r.desenharCampo(page, colunaX(3), topCM+3*partyRowStepCM, larguraColunas(3, 1)/cmPt, labelRegimeApuracaoIBSCBSSN, p.RegimeApuracaoIBSCBSSN, false)
 	}
 }

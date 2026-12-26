@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Nota FICTÍCIA no leiaute 1.02: optante do Simples, sem o grupo IBSCBS. -->
+<NFSe versao="1.02" xmlns="http://www.sped.fazenda.gov.br/nfse">
+  <infNFSe Id="NFS35503082211222333000181000000000000126120000000001">
+    <xLocEmi>São Paulo</xLocEmi><xLocPrestacao>São Paulo</xLocPrestacao><nNFSe>1</nNFSe>
+    <cLocIncid>3550308</cLocIncid><xLocIncid>São Paulo</xLocIncid>
+    <xTribNac>Análises clínicas, patologia, eletricidade médica, radioterapia, quimioterapia, ultrassonografia, ressonância magnética, radiologia, tomografia e congêneres.</xTribNac>
+    <verAplic>TESTE</verAplic><ambGer>2</ambGer><tpEmis>1</tpEmis><cStat>100</cStat>
+    <dhProc>2026-12-26T10:00:05-03:00</dhProc><nDFSe>1</nDFSe>
+    <emit><CNPJ>11222333000181</CNPJ><xNome>LABORATÓRIO FICTÍCIO LTDA</xNome>
+      <enderNac><xLgr>RUA DOS EXEMPLOS</xLgr><nro>100</nro><xBairro>CENTRO</xBairro><cMun>3550308</cMun><UF>SP</UF><CEP>01001000</CEP></enderNac>
+      <fone>1133334444</fone><email>contato@exemplo.test</email></emit>
+    <valores><vBC>0.10</vBC><pAliqAplic>2.00</pAliqAplic><vISSQN>0.00</vISSQN><vLiq>0.10</vLiq></valores>
+    <DPS versao="1.02"><infDPS Id="DPS355030821122233300018100001000000000000001">
+      <tpAmb>2</tpAmb><dhEmi>2026-12-26T10:00:00-03:00</dhEmi><verAplic>TESTE</verAplic><serie>1</serie><nDPS>1</nDPS>
+      <dCompet>2026-12-26</dCompet><tpEmit>1</tpEmit><finNFSe>0</finNFSe><cLocEmi>3550308</cLocEmi>
+      <prest><CNPJ>11222333000181</CNPJ><regTrib><opSimpNac>3</opSimpNac><regApTribSN>1</regApTribSN><regEspTrib>0</regEspTrib></regTrib></prest>
+      <toma><CPF>11144477735</CPF><xNome>CLIENTE FICTÍCIO DA SILVA</xNome>
+        <end><endNac><cMun>3550308</cMun><CEP>01002000</CEP></endNac><xLgr>AV DE TESTE</xLgr><nro>200</nro><xBairro>BAIRRO MODELO</xBairro></end></toma>
+      <indDest>0</indDest>
+      <serv><locPrest><cLocPrestacao>3550308</cLocPrestacao></locPrest>
+        <cServ><cTribNac>040201</cTribNac><xDescServ>Serviços laboratoriais. Nota fictícia de teste.</xDescServ><cNBS>123019500</cNBS></cServ></serv>
+      <valores><vServPrest><vServ>0.10</vServ></vServPrest>
+        <trib><tribMun><tribISSQN>1</tribISSQN><tpRetISSQN>1</tpRetISSQN></tribMun><totTrib><pTotTribSN>6.00</pTotTribSN></totTrib></trib></valores>
+    </infDPS></DPS>
+  </infNFSe>
+</NFSe>

@@ -12,19 +12,20 @@ type Campo struct {
 
 // SecaoParte representa um bloco de pessoa (Prestador, Tomador, Destinatário, Intermediário).
 type SecaoParte struct {
-	Titulo             string
-	CNPJCPFNIF         string
-	InscricaoMunicipal string
-	Telefone           string
-	Nome               string
-	MunicipioUF        string
-	CodigoIBGECEP      string
-	Endereco           string
-	Email              string
-	Visivel            bool
-	MensagemSupressao  string
-	SimplesNacional    string
-	RegimeApuracaoSN   string
+	Titulo                 string
+	CNPJCPFNIF             string
+	InscricaoMunicipal     string
+	Telefone               string
+	Nome                   string
+	MunicipioUF            string
+	CodigoIBGECEP          string
+	Endereco               string
+	Email                  string
+	Visivel                bool
+	MensagemSupressao      string
+	SimplesNacional        string
+	RegimeApuracaoSN       string
+	RegimeApuracaoIBSCBSSN string
 }
 
 // Secao representa uma faixa horizontal com título (Serviço, Tributação, etc.).
@@ -43,6 +44,7 @@ type DadosCabecalho struct {
 	ExibicaoLinhaTributos string
 	Municipio             string
 	UF                    string
+	OcultarMunicipio      bool
 	AmbienteGerador       string
 	TipoAmbiente          string
 }
@@ -78,6 +80,8 @@ type DadosServico struct {
 	XTribNac         string
 	DescServ         string
 	DescServOriginal string
+	// AtividadeSN é o código da atividade do Simples; vazio suprime a linha.
+	AtividadeSN string
 }
 
 // DadosTributacaoMunicipal contém o bloco do ISSQN.
@@ -131,6 +135,17 @@ type DadosTributacaoIBSCBS struct {
 	Visivel                  bool
 }
 
+// DadosSimplesNacional contém o bloco do Simples Nacional (modelo v2.1).
+type DadosSimplesNacional struct {
+	ReceitaBruta   string
+	AliqIBS        string
+	ValorIBS       string
+	AliqCBS        string
+	ValorCBS       string
+	ExibirTributos bool
+	Visivel        bool
+}
+
 // DadosTotais contém o bloco dos totais.
 type DadosTotais struct {
 	ValorOperacaoServico string
@@ -178,6 +193,7 @@ type DocumentoDanfse struct {
 		Federal   DadosTributacaoFederal
 		IBSCBS    DadosTributacaoIBSCBS
 	}
+	SimplesNacional           DadosSimplesNacional
 	Totais                    DadosTotais
 	InformacoesComplementares DadosInformacoesComplementares
 	Canhoto                   DadosCanhoto

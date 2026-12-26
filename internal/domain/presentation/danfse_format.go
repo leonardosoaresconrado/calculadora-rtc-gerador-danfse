@@ -83,6 +83,7 @@ var (
 	mapaRegimeApuracaoSN = map[int]string{
 		1: "1 - Regime de apuração dos tributos federais e municipal pelo SN",
 		2: "2 - Regime de apuração dos tributos federais pelo SN e ISSQN por fora do SN",
+		3: "3 - Regime de apuração dos tributos federais e municipal por fora do SN",
 	}
 
 	mapaTipoEmitente = map[int]string{
@@ -92,12 +93,11 @@ var (
 	}
 
 	mapaCStat = map[string]string{
-		"100": "NFS-e Regular",
-		"101": "NFS-e Cancelada",
-		"102": "NFS-e Substituída",
-		"103": "NFS-e de Decisão Judicial ou Administrativa",
-		"104": "NFS-e Emitida em Contingência",
-		"105": "NFS-e de Ajuste",
+		"100": "NFS-e Gerada",
+		"101": "NFS-e de Substituição Gerada",
+		"102": "NFS-e de Decisão Judicial",
+		"103": "NFS-e Avulsa",
+		"107": "NFS-e MEI",
 	}
 
 	mapaFinalidadeNFSe = map[int]string{
@@ -107,8 +107,8 @@ var (
 	}
 
 	mapaAmbienteGerador = map[string]string{
-		"1": "Ambiente de Produção",
-		"2": "Ambiente de Homologação",
+		"1": "Prefeitura",
+		"2": "Sistema Nacional da NFS-e",
 	}
 
 	mapaTipoAmbiente = map[int]string{
@@ -387,6 +387,17 @@ func MapearRegimeApuracaoSN(i int) string {
 		return v
 	}
 	return "-"
+}
+
+// MapearRegimeApuracaoIBSCBSSN descreve o regime de IBS/CBS do optante. O campo
+// entra na release 4 do leiaute, que ainda não publicou os textos das demais
+// opções: nelas aparece só o código.
+func MapearRegimeApuracaoIBSCBSSN(codigo string) string {
+	codigo = strings.TrimSpace(codigo)
+	if codigo == "1" {
+		return "1 - IBS e CBS apurados pelo SN"
+	}
+	return TracoSeVazio(codigo)
 }
 
 // MapearSuspensaoExigibilidade returns the human-readable description for tpSusp.

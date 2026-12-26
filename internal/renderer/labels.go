@@ -6,7 +6,7 @@ package renderer
 // --- Cabeçalho ---
 
 const (
-	labelDANFSeVersao          = "DANFSe v2.0"
+	labelDANFSeVersao          = "DANFSe v2.1"
 	labelDocumentoAuxiliar     = "Documento Auxiliar da NFS-e"
 	labelNFSemValidadeJuridica = "NFS-e SEM VALIDADE JURÍDICA"
 )
@@ -56,6 +56,7 @@ const (
 	labelCodigoNBS        = "Código da NBS"
 	labelLocalPrestacao   = "Local da Prestação / Sigla UF / País"
 	labelDescricaoServico = "Descrição do Serviço"
+	labelAtividadeSN      = "Código da Atividade do Simples Nacional"
 )
 
 // --- Tributação Municipal ---
@@ -70,7 +71,7 @@ const (
 	labelNumeroProcessoSusp     = "Número Processo Suspensão"
 	labelBeneficioMunicipal     = "Benefício Municipal"
 	labelCalculoBM              = "Cálculo do BM"
-	labelTotalDeducoes          = "Total Deduções/Reduções"
+	labelTotalDeducoes          = "Total de Ajustes (Deduções/Reduções)"
 	labelDescontoIncondicionado = "Desconto Incondicionado"
 	labelBCIssqn                = "BC ISSQN"
 	labelAliqAplicada           = "Alíquota Aplicada"
@@ -96,8 +97,8 @@ const (
 	labelTribIBSCBS               = "TRIBUTAÇÃO IBS / CBS"
 	labelCSTcClassTrib            = "CST / cClassTrib"
 	labelIndOpCodIBGELocalidadeUF = "Indicador de Operação / Código IBGE Incidência / Município Incidência / Sigla UF"
-	labelExclusoesReducoesBC      = "Exclusões e Reduções da Base de Cálculo"
-	labelBCPosExclusoes           = "Base de Cálculo Após Exclusões e Reduções"
+	labelExclusoesReducoesBC      = "Ajustes da Base de Cálculo"
+	labelBCPosExclusoes           = "Base de Cálculo Após Ajustes"
 	labelRedAliqIBSRedAliqCBS     = "Red. Alíquota IBS / Red. Alíquota CBS"
 	labelAliqIBSUFIBSMun          = "Alíquota IBS UF / IBS Mun"
 	labelAliqEfetMunIBS           = "Alíq. Efetiva Municipal - IBS"
@@ -108,6 +109,17 @@ const (
 	labelAliqCBS                  = "Alíquota - CBS"
 	labelAliqEfetCBS              = "Alíquota Efetiva - CBS"
 	labelValorTotalCBS            = "Valor Total Apurado - CBS"
+)
+
+// --- Simples Nacional ---
+
+const (
+	labelSimplesNacionalSecao = "SIMPLES NACIONAL"
+	labelReceitaBrutaSN       = "Receita Bruta no Simples Nacional"
+	labelAliqIBSSN            = "Alíq. Total do IBS no Simples Nacional"
+	labelValorIBSSN           = "Valor Apurado do IBS no Simples Nacional"
+	labelAliqCBSSN            = "Alíq. da CBS no Simples Nacional"
+	labelValorCBSSN           = "Valor Apurado da CBS no Simples Nacional"
 )
 
 // --- Totais ---
@@ -139,14 +151,15 @@ const (
 // --- Campos de parte (SecaoParte) ---
 
 const (
-	labelCNPJCPFNIF          = "CNPJ / CPF / NIF"
-	labelIndicadorMunicipal  = "Indicador Municipal (Inscrição)"
-	labelTelefone            = "Telefone"
-	labelNomeNomeEmpresarial = "Nome / Nome Empresarial"
-	labelMunicipioUF         = "Município / Sigla UF"
-	labelCodigoIBGECEP       = "Código IBGE / CEP"
-	labelEndereco            = "Endereço"
-	labelEmail               = "E-mail"
-	labelSimplesNacional     = "Simples Nacional na Data de Competência"
-	labelRegimeApuracaoSN    = "Regime de Apuração Tributária pelo SN"
+	labelCNPJCPFNIF             = "CNPJ / CPF / NIF"
+	labelIndicadorMunicipal     = "Indicador Municipal (Inscrição)"
+	labelTelefone               = "Telefone"
+	labelNomeNomeEmpresarial    = "Nome / Nome Empresarial"
+	labelMunicipioUF            = "Município / Sigla UF"
+	labelCodigoIBGECEP          = "Código IBGE / CEP"
+	labelEndereco               = "Endereço"
+	labelEmail                  = "E-mail"
+	labelSimplesNacional        = "Simples Nacional na Data de Competência"
+	labelRegimeApuracaoSN       = "Regime de Apuração Tributária pelo SN"
+	labelRegimeApuracaoIBSCBSSN = "Reg. Apur. Tributária pelo SN para IBS/CBS"
 )
