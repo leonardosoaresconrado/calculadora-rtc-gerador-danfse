@@ -9,7 +9,8 @@ import (
 // montarLinhaTotaisTributos gera a linha fixa de totais aproximados de tributos
 // conforme Lei nº 12.741/2012. A prioridade é: qualquer total monetário positivo
 // => saída monetária; caso contrário, qualquer percentual positivo => saída
-// percentual; caso contrário, três hífens.
+// percentual; caso contrário, a alíquota do Simples Nacional, quando informada; por
+// fim, os três totais zerados.
 func montarLinhaTotaisTributos(nota *models.NFSe) string {
 	totaisTributos := nota.InfNFSe.DPS.InfDPS.Valores.Trib.TotTrib
 
@@ -37,6 +38,10 @@ func montarLinhaTotaisTributos(nota *models.NFSe) string {
 			presentation.FormatarPercentual(percentualEstadual),
 			presentation.FormatarPercentual(percentualMunicipal),
 		)
+	}
+
+	if totaisTributos.PTotTribSN > 0 {
+		return "Alíquota no Simples Nacional: " + presentation.FormatarPercentual(totaisTributos.PTotTribSN)
 	}
 
 	return "Totais aproximados dos Tributos cfe. Lei nº 12.741/2012: Federais: R$ 0,00; Estaduais: R$ 0,00; Municipais: R$ 0,00;"

@@ -64,7 +64,9 @@ const (
 	totalsRowStepCM               = 0.69
 	serviceTaxDescriptionOffsetCM = 0.65
 	serviceDescriptionOffsetCM    = 1.05
-	complementaryContentOffsetCM  = 0.41
+	simplesActivityRowCM          = 0.66 // linha opcional do código da atividade
+	simplesRowStepCM              = 0.65
+	complementaryContentOffsetCM  = 0.40
 	fieldShadeTopCM               = 0.015
 	fieldShadeHeightCM            = partyRowStepCM - fieldShadeTopCM
 )
@@ -92,11 +94,11 @@ const ellipsis = "..."
 const minComplLines = 12
 
 // yInfoCompl e yCanhoto delimitam o bloco de informações complementares na grade
-// sem distúrbio: o conteúdo começa em 22,68 cm e o canhoto é fixo em
-// 28,10 cm (DANFSe de página única — canhoto nunca se desloca).
+// sem distúrbio: o conteúdo começa em 24,65 cm e o canhoto é fixo em
+// 28,14 cm (DANFSe de página única — canhoto nunca se desloca).
 const (
-	yInfoComplCM = 22.68
-	yCanhotoCM   = 28.10
+	yInfoComplCM = 24.65
+	yCanhotoCM   = 28.14
 	folgaInfoCM  = 0.10 // folga entre a última linha de informação e o canhoto
 )
 
@@ -106,7 +108,7 @@ const (
 	normalSectionHeightCM        = 0.63
 	complementarySectionHeightCM = 0.39
 	totalSectionHeightCM         = 0.67
-	canhotoBottomCM              = 28.77
+	canhotoBottomCM              = 28.81
 	canhotoHeightCM              = canhotoBottomCM - yCanhotoCM // 0.67
 )
 
@@ -208,20 +210,17 @@ const (
 
 // Constantes de âncora nomeadas do layout (cm) — bordas superiores de cada seção.
 const (
-	tomadorTopCM       = 6.92
-	destinatarioTopCM  = 8.86
-	intermediarioTopCM = 10.80
-	serviceTopCM       = 12.74
-	municipalTopCM     = 14.43
-	federalTopCM       = 17.02
-	ibsTopCM           = 18.32
-	totalsTopCM        = 20.90
-	complementaryTopCM = 22.27
+	tomadorTopCM       = 6.93
+	destinatarioTopCM  = 8.87
+	intermediarioTopCM = 10.81
+	serviceTopCM       = 12.75
+	municipalTopCM     = 15.10
+	federalTopCM       = 17.69
+	ibsTopCM           = 18.99
+	simplesTopCM       = 21.57
+	totalsTopCM        = 22.87
+	complementaryTopCM = 24.25
 )
-
-// descriptionContentOffsetCM é o deslocamento vertical a partir do topo do bloco de serviço
-// até a área de conteúdo da descrição.
-const descriptionContentOffsetCM = 1.35
 
 // pageLayout armazena as posições top calculadas para cada seção do layout
 // de página única do DANFSe.
@@ -233,8 +232,12 @@ type pageLayout struct {
 	municipalTop        float64
 	federalTop          float64
 	ibsTop              float64
-	totalsTop           float64
-	complementaryTop    float64
+	simplesTop          float64
+	// descricaoServicoOffset é a distância entre o topo do bloco de serviço e a
+	// descrição, que desce quando há a linha da atividade do Simples.
+	descricaoServicoOffset float64
+	totalsTop              float64
+	complementaryTop       float64
 }
 
 type textAllocation struct {
@@ -245,15 +248,17 @@ type textAllocation struct {
 
 func montarLayoutPagina(doc presentation.DocumentoDanfse) pageLayout {
 	l := pageLayout{
-		alturaTomador:       tomadorTopCM,
-		alturaDestinatario:  destinatarioTopCM,
-		alturaIntermediario: intermediarioTopCM,
-		serviceTop:          serviceTopCM,
-		municipalTop:        municipalTopCM,
-		federalTop:          federalTopCM,
-		ibsTop:              ibsTopCM,
-		totalsTop:           totalsTopCM,
-		complementaryTop:    complementaryTopCM,
+		alturaTomador:          tomadorTopCM,
+		alturaDestinatario:     destinatarioTopCM,
+		alturaIntermediario:    intermediarioTopCM,
+		serviceTop:             serviceTopCM,
+		municipalTop:           municipalTopCM,
+		federalTop:             federalTopCM,
+		ibsTop:                 ibsTopCM,
+		simplesTop:             simplesTopCM,
+		descricaoServicoOffset: serviceDescriptionOffsetCM + simplesActivityRowCM,
+		totalsTop:              totalsTopCM,
+		complementaryTop:       complementaryTopCM,
 	}
 	partyHeight := func(visivel bool) float64 {
 		if visivel {
@@ -268,15 +273,33 @@ func montarLayoutPagina(doc presentation.DocumentoDanfse) pageLayout {
 	l.alturaIntermediario = l.alturaDestinatario + alturaDestinatario
 	l.serviceTop = l.alturaIntermediario + alturaIntermediario
 	l.municipalTop = l.serviceTop + (municipalTopCM - serviceTopCM)
+	if doc.Servico.AtividadeSN == "" {
+		l.municipalTop -= simplesActivityRowCM
+		l.descricaoServicoOffset -= simplesActivityRowCM
+	}
 	municipalHeight := municipalBlockHeightCM
 	if !doc.Tributacoes.Municipal.Visivel {
 		municipalHeight = suppressedMunicipalBlockHeightCM
 	}
 	l.federalTop = l.municipalTop + municipalHeight
 	l.ibsTop = l.federalTop + (ibsTopCM - federalTopCM)
-	l.totalsTop = l.ibsTop + (totalsTopCM - ibsTopCM)
+	l.simplesTop = l.ibsTop + (simplesTopCM - ibsTopCM)
+	l.totalsTop = l.simplesTop + alturaSimplesNacionalCM(doc.SimplesNacional)
 	l.complementaryTop = l.totalsTop + (complementaryTopCM - totalsTopCM)
 	return l
+}
+
+// alturaSimplesNacionalCM devolve a altura do bloco do Simples Nacional: nenhuma
+// para o não optante, uma linha sem os tributos apurados, duas com eles.
+func alturaSimplesNacionalCM(sn presentation.DadosSimplesNacional) float64 {
+	switch {
+	case !sn.Visivel:
+		return 0
+	case !sn.ExibirTributos:
+		return simplesRowStepCM
+	default:
+		return totalsTopCM - simplesTopCM
+	}
 }
 
 // contarLinhasInformacoesComplementares retorna o número de linhas de informações complementares que

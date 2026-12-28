@@ -197,11 +197,11 @@ func TestLayout_MinComplLines(t *testing.T) {
 }
 
 func TestLayout_YInfoComplAndYCanhoto(t *testing.T) {
-	if yInfoComplCM != 22.68 {
-		t.Errorf("yInfoComplCM = %v, want 22.68", yInfoComplCM)
+	if yInfoComplCM != 24.65 {
+		t.Errorf("yInfoComplCM = %v, want 24.65", yInfoComplCM)
 	}
-	if yCanhotoCM != 28.10 {
-		t.Errorf("yCanhotoCM = %v, want 28.10", yCanhotoCM)
+	if yCanhotoCM != 28.14 {
+		t.Errorf("yCanhotoCM = %v, want 28.14", yCanhotoCM)
 	}
 	if yComplTributosCM != 27.65 {
 		t.Errorf("yComplTributosCM = %v, want 27.65", yComplTributosCM)
@@ -227,5 +227,48 @@ func TestLayout_ComplementaryLineCountDynamic(t *testing.T) {
 	}
 	if linesVisible < 1 || linesHidden < 1 {
 		t.Errorf("line counts must remain positive: visible=%d hidden=%d", linesVisible, linesHidden)
+	}
+}
+
+// Âncoras da tabela 2.4.5 da NT 008 v1.03.01, com todos os blocos presentes.
+func TestLayout_AncorasDaNT008(t *testing.T) {
+	doc := presentation.DocumentoDanfse{
+		Partes: presentation.DadosPartes{
+			Tomador:       presentation.SecaoParte{Visivel: true},
+			Destinatario:  presentation.SecaoParte{Visivel: true},
+			Intermediario: presentation.SecaoParte{Visivel: true},
+		},
+		Servico:         presentation.DadosServico{AtividadeSN: "07"},
+		SimplesNacional: presentation.DadosSimplesNacional{Visivel: true, ExibirTributos: true},
+	}
+	doc.Tributacoes.Municipal.Visivel = true
+
+	completo := montarLayoutPagina(doc)
+	for nome, par := range map[string][2]float64{
+		"serviço":           {completo.serviceTop, 12.75},
+		"descrição":         {completo.serviceTop + completo.descricaoServicoOffset, 14.46},
+		"municipal":         {completo.municipalTop, 15.10},
+		"federal":           {completo.federalTop, 17.69},
+		"IBS/CBS":           {completo.ibsTop, 18.99},
+		"Simples Nacional":  {completo.simplesTop, 21.57},
+		"totais":            {completo.totalsTop, 22.87},
+		"info complementar": {completo.complementaryTop, 24.25},
+	} {
+		if math.Abs(par[0]-par[1]) > 0.005 {
+			t.Errorf("%s: topo = %.3f, want %.2f", nome, par[0], par[1])
+		}
+	}
+
+	// Sem a linha da atividade, tudo sobe a altura dela.
+	doc.Servico.AtividadeSN = ""
+	semAtividade := montarLayoutPagina(doc)
+	if d := completo.municipalTop - semAtividade.municipalTop; math.Abs(d-simplesActivityRowCM) > 1e-9 {
+		t.Errorf("sem atividade: subiu %.3f, want %.3f", d, simplesActivityRowCM)
+	}
+	// Não optante: o bloco do Simples não ocupa espaço.
+	doc.SimplesNacional = presentation.DadosSimplesNacional{}
+	naoOptante := montarLayoutPagina(doc)
+	if math.Abs(naoOptante.totalsTop-naoOptante.simplesTop) > 1e-9 {
+		t.Errorf("não optante: bloco do Simples ocupou %.3f cm", naoOptante.totalsTop-naoOptante.simplesTop)
 	}
 }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Nota FICTÍCIA com todos os blocos do modelo v2.1. Os campos regApIBSCBSSN,
+     cAtvSN, vReceitaBrutaSN e gTribSN vêm da NT 008 v1.03.01 e ainda não estão no
+     XSD 1.02 publicado (release 4). -->
+<NFSe versao="1.02" xmlns="http://www.sped.fazenda.gov.br/nfse">
+  <infNFSe Id="NFS35503082211222333000181000000000000226120000000002">
+    <xLocEmi>São Paulo</xLocEmi><xLocPrestacao>São Paulo</xLocPrestacao><nNFSe>2</nNFSe>
+    <cLocIncid>3550308</cLocIncid><xLocIncid>São Paulo</xLocIncid>
+    <xTribNac>Execução, por administração, empreitada ou subempreitada, de obras de construção civil.</xTribNac>
+    <verAplic>TESTE</verAplic><ambGer>2</ambGer><tpEmis>1</tpEmis><cStat>100</cStat>
+    <dhProc>2026-12-26T10:00:05-03:00</dhProc><nDFSe>2</nDFSe>
+    <emit><CNPJ>11222333000181</CNPJ><IM>123456</IM><xNome>PRESTADOR FICTÍCIO LTDA</xNome>
+      <enderNac><xLgr>RUA DOS EXEMPLOS</xLgr><nro>100</nro><xBairro>CENTRO</xBairro><cMun>3550308</cMun><UF>SP</UF><CEP>01001000</CEP></enderNac></emit>
+    <valores><vCalcAjusteBCISSQN>50.00</vCalcAjusteBCISSQN><vBC>820.00</vBC><pAliqAplic>5.00</pAliqAplic><vISSQN>41.00</vISSQN><vTotalRet>41.00</vTotalRet><vLiq>929.00</vLiq></valores>
+    <xOutInf>Informação do município</xOutInf>
+    <IBSCBS><cLocalidadeIncid>3550308</cLocalidadeIncid><xLocalidadeIncid>São Paulo</xLocalidadeIncid>
+      <valores><vBC>829.00</vBC><vCalcAjusteBCIBSCBS>70.00</vCalcAjusteBCIBSCBS><vReceitaBrutaSN>180000.00</vReceitaBrutaSN>
+        <uf><pIBSUF>0.10</pIBSUF><pRedAliqUF>50.00</pRedAliqUF><pAliqEfetUF>0.05</pAliqEfetUF></uf>
+        <mun><pIBSMun>0.00</pIBSMun><pAliqEfetMun>0.00</pAliqEfetMun></mun>
+        <fed><pCBS>0.90</pCBS><pRedAliqCBS>50.00</pRedAliqCBS><pAliqEfetCBS>0.45</pAliqEfetCBS></fed></valores>
+      <totCIBS><vTotNF>933.14</vTotNF><gIBS><vIBSTot>0.41</vIBSTot><gIBSUFTot><vIBSUF>0.41</vIBSUF></gIBSUFTot><gIBSMunTot><vIBSMun>0.00</vIBSMun></gIBSMunTot></gIBS>
+        <gCBS><vCBS>3.73</vCBS></gCBS>
+        <gTribSN><pIBSSN>0.21</pIBSSN><vIBSSN>2.10</vIBSSN><pCBSSN>0.88</pCBSSN><vCBSSN>8.80</vCBSSN></gTribSN></totCIBS></IBSCBS>
+    <DPS versao="1.02"><infDPS Id="DPS355030821122233300018100001000000000000002">
+      <tpAmb>2</tpAmb><dhEmi>2026-12-26T10:00:00-03:00</dhEmi><verAplic>TESTE</verAplic><serie>1</serie><nDPS>2</nDPS>
+      <dCompet>2026-12-26</dCompet><tpEmit>1</tpEmit><finNFSe>0</finNFSe><cLocEmi>3550308</cLocEmi>
+      <prest><CNPJ>11222333000181</CNPJ><regTrib><opSimpNac>3</opSimpNac><regApTribSN>1</regApTribSN><regApIBSCBSSN>1</regApIBSCBSSN><regEspTrib>0</regEspTrib></regTrib></prest>
+      <toma><CNPJ>99888777000100</CNPJ><xNome>TOMADOR FICTÍCIO SA</xNome><end><endNac><cMun>3550308</cMun><CEP>01002000</CEP></endNac><xLgr>AV DE TESTE</xLgr><nro>200</nro><xBairro>BAIRRO MODELO</xBairro></end></toma>
+      <indDest>1</indDest>
+      <dest><CPF>11144477735</CPF><xNome>DESTINATÁRIO FICTÍCIO</xNome><end><endNac><cMun>3550308</cMun><CEP>01003000</CEP></endNac><xLgr>RUA DO DESTINO</xLgr><nro>3</nro><xBairro>VILA</xBairro></end></dest>
+      <interm><NIF>EX123</NIF><xNome>INTERMEDIÁRIO NO EXTERIOR</xNome><end><endExt><cPais>PT</cPais><cEndPost>1000-001</cEndPost><xCidade>Lisboa</xCidade><xEstProvReg>Lisboa</xEstProvReg></endExt><xLgr>RUA AUGUSTA</xLgr><nro>1</nro><xBairro>BAIXA</xBairro></end></interm>
+      <serv><locPrest><cLocPrestacao>3550308</cLocPrestacao></locPrest>
+        <cServ><cTribNac>070202</cTribNac><xDescServ>Execução de obra fictícia.</xDescServ><cNBS>101010000</cNBS><cAtvSN>07</cAtvSN></cServ>
+        <obra><inscImobFisc>IMOB-9</inscImobFisc><cCIB>CIB12345</cCIB></obra>
+        <infoCompl><xInfComp>Observação do prestador</xInfComp></infoCompl></serv>
+      <valores><vServPrest><vServ>1000.00</vServ></vServPrest><vDescCondIncond><vDescIncond>30.00</vDescIncond></vDescCondIncond>
+        <vAjusteBC><vAjusteBCISSQN>100.00</vAjusteBCISSQN><vAjusteBCIBSCBSComExt>-200.00</vAjusteBCIBSCBSComExt></vAjusteBC>
+        <trib><tribMun><tribISSQN>1</tribISSQN><tpRetISSQN>2</tpRetISSQN></tribMun>
+          <totTrib><vTotTrib><vTotTribFed>10.00</vTotTribFed><vTotTribEst>0.00</vTotTribEst><vTotTribMun>41.00</vTotTribMun></vTotTrib></totTrib></trib></valores>
+      <IBSCBS><cIndOp>020101</cIndOp><imovel><cMun>3550308</cMun><gUnidImob><cCIB>CIB98765</cCIB></gUnidImob><gUnidImob><end><CEP>01004000</CEP><xLgr>RUA X</xLgr><nro>1</nro></end></gUnidImob></imovel>
+        <valores><trib><CST>200</CST><cClassTrib>200001</cClassTrib></trib></valores></IBSCBS>
+    </infDPS></DPS>
+  </infNFSe>
+</NFSe>

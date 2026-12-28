@@ -28,6 +28,7 @@ type InfNFSe struct {
 	XLocIncid      string   `xml:"xLocIncid"`
 	XUFIncid       string   `xml:"xUFIncid"`
 	XPaisIncid     string   `xml:"xPaisIncid"`
+	XOutInf        string   `xml:"xOutInf"`
 	XTribNac       string   `xml:"xTribNac"`
 	XTribMun       string   `xml:"xTribMun"`
 	XLocPrestacao  string   `xml:"xLocPrestacao"`
@@ -55,10 +56,37 @@ type InfDPS struct {
 	Prest   *Prestador `xml:"prest"`
 	Toma    *Tomador   `xml:"toma"`
 	Interm  *Interm    `xml:"interm"`
-	Serv    Servico    `xml:"serv"`
-	Valores ValoresDPS `xml:"valores"`
-	Subst   Subst      `xml:"subst"`
-	IBSCBS  *IBSCBSDPS `xml:"IBSCBS"`
+	// Leiaute 1.02: finalidade e destinatário saíram do grupo IBSCBS e ficam
+	// diretamente em infDPS. Use Finalidade() e Destinatario() para ler os dois.
+	FinNFSe *int          `xml:"finNFSe"`
+	IndDest string        `xml:"indDest"`
+	Dest    *Destinatario `xml:"dest"`
+	Serv    Servico       `xml:"serv"`
+	Valores ValoresDPS    `xml:"valores"`
+	Subst   Subst         `xml:"subst"`
+	IBSCBS  *IBSCBSDPS    `xml:"IBSCBS"`
+}
+
+// Finalidade devolve finNFSe do leiaute 1.02 ou, na falta dele, o do 1.01.
+func (d InfDPS) Finalidade() *int {
+	if d.FinNFSe != nil {
+		return d.FinNFSe
+	}
+	if d.IBSCBS != nil {
+		return d.IBSCBS.FinNFSe
+	}
+	return nil
+}
+
+// Destinatario devolve dest do leiaute 1.02 ou, na falta dele, o do 1.01.
+func (d InfDPS) Destinatario() *Destinatario {
+	if d.Dest != nil {
+		return d.Dest
+	}
+	if d.IBSCBS != nil {
+		return d.IBSCBS.Dest
+	}
+	return nil
 }
 
 // --- EMITENTE ---
@@ -166,9 +194,10 @@ type Prestador struct {
 }
 
 type RegTrib struct {
-	OpSimpNac   int `xml:"opSimpNac"`
-	RegApTribSN int `xml:"regApTribSN"`
-	RegEspTrib  int `xml:"regEspTrib"`
+	OpSimpNac     int    `xml:"opSimpNac"`
+	RegApTribSN   int    `xml:"regApTribSN"`
+	RegApIBSCBSSN string `xml:"regApIBSCBSSN"`
+	RegEspTrib    int    `xml:"regEspTrib"`
 }
 
 type Servico struct {
@@ -191,11 +220,20 @@ type CServ struct {
 	CTribMun  string `xml:"cTribMun"`
 	XDescServ string `xml:"xDescServ"`
 	CNBS      string `xml:"cNBS"`
+	CAtvSN    string `xml:"cAtvSN"`
 }
 
 type Obra struct {
-	CObra        string `xml:"cObra"`
-	InscImobFisc string `xml:"inscImobFisc"`
+	CObra        string     `xml:"cObra"`
+	InscImobFisc string     `xml:"inscImobFisc"`
+	CCIB         string     `xml:"cCIB"`
+	End          EndSimples `xml:"end"`
+}
+
+// EndSimples é o endereço de obra e de unidade imobiliária.
+type EndSimples struct {
+	CEP    string  `xml:"CEP"`
+	EndExt *EndExt `xml:"endExt"`
 }
 
 type InfoCompl struct {
@@ -227,13 +265,16 @@ type Valores struct {
 	VCalcBM    float64  `xml:"vCalcBM"`
 	TpBM       int      `xml:"tpBM"`
 	VCalcDR    float64  `xml:"vCalcDR"`
-	VTotalRet  float64  `xml:"vTotalRet"`
+	// Leiaute 1.02 (substitui vCalcDR).
+	VCalcAjusteBCISSQN float64 `xml:"vCalcAjusteBCISSQN"`
+	VTotalRet          float64 `xml:"vTotalRet"`
 }
 
 type ValoresDPS struct {
 	VServPrest      VServPrest      `xml:"vServPrest"`
 	VDescCondIncond VDescCondIncond `xml:"vDescCondIncond"`
 	VDedRed         VDedRed         `xml:"vDedRed"`
+	VAjusteBC       VAjusteBC       `xml:"vAjusteBC"`
 	Trib            Trib            `xml:"trib"`
 }
 
@@ -249,6 +290,12 @@ type VDescCondIncond struct {
 type VDedRed struct {
 	PDR float64 `xml:"pDR"`
 	VDR float64 `xml:"vDR"`
+}
+
+// VAjusteBC é o grupo do leiaute 1.02 que unificou deduções e reembolsos.
+type VAjusteBC struct {
+	VAjusteBCISSQN        float64 `xml:"vAjusteBCISSQN"`
+	VAjusteBCIBSCBSComExt float64 `xml:"vAjusteBCIBSCBSComExt"`
 }
 
 type Trib struct {
@@ -291,8 +338,9 @@ type PisCofins struct {
 }
 
 type TotTrib struct {
-	VTotTrib VTotTrib `xml:"vTotTrib"`
-	PTotTrib PTotTrib `xml:"pTotTrib"`
+	VTotTrib   VTotTrib `xml:"vTotTrib"`
+	PTotTrib   PTotTrib `xml:"pTotTrib"`
+	PTotTribSN float64  `xml:"pTotTribSN"`
 }
 
 type VTotTrib struct {
@@ -328,7 +376,22 @@ type ValoresIBSCBS struct {
 }
 
 type TribIBSCBS struct {
-	GIBSCBS GIBSCBS `xml:"gIBSCBS"`
+	// Leiaute 1.02: CST e cClassTrib ficam diretamente em trib.
+	CST        string  `xml:"CST"`
+	CClassTrib string  `xml:"cClassTrib"`
+	GIBSCBS    GIBSCBS `xml:"gIBSCBS"`
+}
+
+// Classificacao devolve CST e cClassTrib do leiaute 1.02 ou, na falta, do 1.01.
+func (t TribIBSCBS) Classificacao() (cst, cClassTrib string) {
+	cst, cClassTrib = t.CST, t.CClassTrib
+	if cst == "" {
+		cst = t.GIBSCBS.CST
+	}
+	if cClassTrib == "" {
+		cClassTrib = t.GIBSCBS.CClassTrib
+	}
+	return cst, cClassTrib
 }
 
 type GIBSCBS struct {
@@ -337,11 +400,15 @@ type GIBSCBS struct {
 }
 
 type ValoresIBSCBSResp struct {
-	VBC            float64    `xml:"vBC"`
-	VCalcReeRepRes float64    `xml:"vCalcReeRepRes"`
-	UF             AliqIBSUF  `xml:"uf"`
-	Mun            AliqIBSMun `xml:"mun"`
-	Fed            AliqCBS    `xml:"fed"`
+	VBC            float64 `xml:"vBC"`
+	VCalcReeRepRes float64 `xml:"vCalcReeRepRes"`
+	// Leiaute 1.02 (substituem vCalcReeRepRes; o XML traz um ou outro).
+	VCalcAjusteBCIBSCBS     float64    `xml:"vCalcAjusteBCIBSCBS"`
+	VCalcAjusteBCLocImoveis float64    `xml:"vCalcAjusteBCLocImoveis"`
+	VReceitaBrutaSN         float64    `xml:"vReceitaBrutaSN"`
+	UF                      AliqIBSUF  `xml:"uf"`
+	Mun                     AliqIBSMun `xml:"mun"`
+	Fed                     AliqCBS    `xml:"fed"`
 }
 
 type AliqIBSUF struct {
@@ -363,9 +430,18 @@ type AliqCBS struct {
 }
 
 type TotCIBS struct {
-	GIBS   GIBSTot `xml:"gIBS"`
-	GCBS   GCBSTot `xml:"gCBS"`
-	VTotNF float64 `xml:"vTotNF"`
+	GIBS    GIBSTot `xml:"gIBS"`
+	GCBS    GCBSTot `xml:"gCBS"`
+	VTotNF  float64 `xml:"vTotNF"`
+	GTribSN GTribSN `xml:"gTribSN"`
+}
+
+// GTribSN traz o IBS e a CBS apurados dentro do Simples Nacional.
+type GTribSN struct {
+	PIBSSN *float64 `xml:"pIBSSN"`
+	VIBSSN *float64 `xml:"vIBSSN"`
+	PCBSSN *float64 `xml:"pCBSSN"`
+	VCBSSN *float64 `xml:"vCBSSN"`
 }
 
 type GIBSTot struct {
@@ -388,4 +464,12 @@ type GCBSTot struct {
 
 type Imovel struct {
 	InscImobFisc string `xml:"inscImobFisc"`
+	// Leiaute 1.02: até 99 unidades por nota.
+	GUnidImob []UnidadeImobiliaria `xml:"gUnidImob"`
+}
+
+type UnidadeImobiliaria struct {
+	InscImobFisc string     `xml:"inscImobFisc"`
+	CCIB         string     `xml:"cCIB"`
+	End          EndSimples `xml:"end"`
 }
